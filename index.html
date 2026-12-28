@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>أسئلة قرآنية</title>
+<title>اختبر نفسك في القرآن</title>
 <style>
 @font-face{font-family:"Q";src:url(/mushaf/q.woff2)}
 @font-face{font-family:"Plex";font-weight:400;src:url(/mushaf/ar400.woff2);unicode-range:U+0600-06FF}
@@ -53,17 +53,20 @@ mark{background:none;font-weight:700}mark.n{color:var(--o)}mark.d{color:var(--bl
 h2{font-size:18px}
 .clock{font-size:44px;font-weight:700;color:var(--o);font-variant-numeric:tabular-nums}summary{cursor:pointer;padding:10px 0}[hidden]{display:none!important}
 main{display:flex;flex-direction:column;gap:10px;max-width:760px}header{max-width:760px}header a{color:var(--o);font-weight:700;text-decoration:none}
+main{align-items:stretch}.types{display:grid;grid-template-columns:1fr 1fr;gap:6px}.types button[aria-current=true],.go{background:var(--o);border-color:var(--o);color:#fff;font-weight:700}
+.opts{display:flex;flex-direction:column;gap:8px}.opt{width:100%}.opt.q{font-size:22px}.good,.good:disabled{border-color:#1b8a4b;background:#1b8a4b22;opacity:1}.bad{border-color:#c62828;background:#c6282822}h2.ok{color:#1b8a4b}h2.no{color:#c62828}
 </style>
 </head>
 <body>
-<header><h1>أسئلة قرآنية</h1><a href="/mushaf/">المصحف ←</a></header>
+<header><h1>اختبر نفسك في القرآن</h1><a href="/mushaf/">المصحف ←</a></header>
 <main id="side"></main>
 <script>
 const $=s=>document.querySelector(s);
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
 const btn=(text,fn,cls)=>{const b=el('button',cls,text);b.onclick=fn;return b};
 let D;
-const where=i=>'سورة '+D.s[D.a[i][0]-1]+'، الآية '+D.a[i][1];
+const sName=i=>D.s[D.a[i][0]-1];
+const where=i=>'سورة '+sName(i)+'، الآية '+D.a[i][1];
 // each word: 0 the same in every verse of the group, 1 nearly the same (وكلا / فكلا), 2 different
 const bare=w=>w.replace(/^[وفلب]{1,2}(?=.{2})/,'').replace(/^ال(?=.{2})/,'');
 function edits(a,b){let p=Array.from({length:b.length+1},(_,i)=>i);for(let x=1;x<=a.length;x++){const c=[x];for(let y=1;y<=b.length;y++)c[y]=Math.min(p[y]+1,c[y-1]+1,p[y-1]+(a[x-1]===b[y-1]?0:1));p=c}return p[b.length]}
@@ -92,7 +95,6 @@ function closest(text,index){const q=norm(text).replace(/ /g,'');if(q.length<12)
    if(c[n]<best)best=c[n];const t=p;p=c;c=t}
   const d=best/n;if(d<one.d){two=one.d;one={i,d}}else if(d<two)two=d});
  return one.d<=.2||one.d<=.48&&two-one.d>=.07?one:null}
-// a verse opens on its page in the mushaf site
 function openVerse(i){window.open('/mushaf/#p-'+D.a[i][2],'_blank')}
 // الأسئلة — القسم الأول «ماذا تعرف؟»: say as many verses as you can that hold a given word, in one minute
 const WORDS='الجبال الرياح الشمس القمر النجوم البحر السحاب النار الملائكة الصلاة الزكاة الليل النهار الطير الشجرة الميزان موسى إبراهيم نوح يوسف عيسى مريم فرعون هارون سليمان داود لوط آدم إسماعيل الشيطان الصراط'.split(' ');
@@ -129,7 +131,7 @@ function hear(r,text){const words=norm(text).split(' ').filter(Boolean);if(!word
  return note}
 function verseRow(i,sign){const b=btn(null,()=>openVerse(i),'occ');b.append(el('b',null,sign+' '+where(i)),el('span','q',D.t[i]));return b}
 function quizPage(s){
- s.append(el('h2',null,'الأسئلة • ماذا تعرف؟'));
+ s.append(el('h2',null,'ماذا تعرف؟'));
  const word=nextWord(),stem=word==='داود'?'داوود':norm(word).replace(/^ال/,''),box=el('div','box'),time=el('div','clock','1:00'),score=el('h2',null,'');
  box.append(el('h2',null,'كم آية تقدر تذكرها ورد فيها لفظ «'+word+'» في دقيقة؟'),
   el('small',null,'اكتب من كل آية ثلاث كلمات متتالية على الأقل (أو الآية كاملة إن كانت أقصر)، فيها الكلمة المطلوبة.'),time,score);
@@ -153,8 +155,60 @@ function quizPage(s){
   const rest=el('details'),sum=el('summary',null,'الآيات التي لم تذكرها ('+(r.cand.length-r.got.size)+')');rest.append(sum,...r.cand.filter(c=>!r.got.has(c.i)).map(c=>verseRow(c.i,'•')));
   s.append(rest)}
 }
-function side(){const s=$('#side');s.textContent='';quizPage(s)}
-fetch('/mushaf/data.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{D=d;side()}).catch(()=>{$('#side').textContent='تعذّر تحميل البيانات. أعد تحميل الصفحة.'});
+const DIFF=[[3445,1,"يَعۡلَمُوٓاْ"],[4109,1,"يَرَوۡاْ"],[3239,2,"بِهَٰدِ"],[3461,2,"بِهَٰدِي"],[1014,4,"سَفَاهَةٞ"],[1020,4,"ضَلَٰلَةٞ"],[3238,0,"فَإِنَّكَ"],[3460,0,"إِنَّكَ"],[4105,4,"عَمِلُواْ"],[4505,4,"كَسَبُواْ"],[4225,0,"إِلَّا"],[5908,0,"إِنَّ"],[5908,5,"فَلَهُمۡ"],[6103,5,"لَهُمۡ"],[343,0,"وَإِنَّ"],[2285,0,"إِنَّ"],[1812,3,"نَّبِيٍّ"],[4331,3,"رَّسُولٍ"],[2290,3,"إِدۡرِيسَۚ"],[2305,3,"إِبۡرَٰهِيمَۚ"],[153,4,"تَكُن"],[352,4,"تَكُونَنَّ"],[1036,4,"قَدَّرۡنَٰهَا"],[3215,4,"كَانَتۡ"],[1064,3,"وَٱبۡعَثۡ"],[2967,3,"وَأَرۡسِلۡ"],[1411,3,"ٱلۡفَتۡحُ"],[3530,3,"ٱلۡوَعۡدُ"],[1494,6,"ٱلۡخَٰسِرُونَ"],[2009,6,"ٱلۡأَخۡسَرُونَ"],[2498,2,"ٱلسَّمَٰوَٰتِ"],[4451,2,"ٱلسَّمَآءَ"],[3037,4,"هُودٌ"],[3055,4,"نُوحٌ"],[3037,4,"صَٰلِحٌ"],[3073,4,"نُوحٌ"],[3037,4,"لُوطٌ"],[3092,4,"نُوحٌ"],[3055,4,"صَٰلِحٌ"],[3073,4,"هُودٌ"],[3055,4,"لُوطٌ"],[3092,4,"هُودٌ"],[3073,4,"لُوطٌ"],[3092,4,"صَٰلِحٌ"],[3803,6,"لَمَدِينُونَ"],[3840,6,"لَمَبۡعُوثُونَ"],[1597,1,"جَعَلۡنَٰهُ"],[4327,1,"أَنزَلۡنَٰهُ"],[1836,2,"لَعۡنَتِيٓ"],[4047,2,"ٱللَّعۡنَةَ"],[2496,4,"طَٰغِينَ"],[5301,4,"ظَٰلِمِينَ"],[2703,4,"قُرُونًا"],[2714,4,"قَرۡنًا"],[3001,4,"مَاذَا"],[3872,4,"مَا"],[4058,5,"ٱلۡعَلِيمِ"],[4134,5,"ٱلۡحَكِيمِ"],[5003,5,"كِذَّـٰبٗا"],[5706,5,"تَأۡثِيمًا"],[1364,4,"ٱلۡمُبِينِ"],[1596,4,"ٱلۡحَكِيمِ"],[1813,1,"سَلَكۡنَٰهُ"],[3131,1,"نَسۡلُكُهُۥ"],[1846,4,"وَنَعِيمٖ"],[4751,4,"وَعُيُونٍ"],[1846,4,"وَنَهَرٖ"],[4899,4,"وَعُيُونٍ"],[1846,3,"ظِلَٰلٖ"],[5662,3,"جَنَّـٰتٖ"],[2371,0,"ٱذۡهَبَآ"],[2390,0,"ٱذۡهَبۡ"],[2681,3,"صَلَاتِهِمۡ"],[5408,3,"صَلَوَٰتِهِمۡ"],[2757,4,"تَتَّقُونَ"],[2759,4,"تَذَكَّرُونَ"],[2957,0,"ٱللَّهَ"],[3913,0,"قَالَ"],[3211,0,"وَنَجَّيۡنَا"],[4235,0,"وَأَنجَيۡنَا"],[3814,0,"فَأَقۡبَلَ"],[3837,0,"وَأَقۡبَلَ"],[3837,4,"يَتَلَٰوَمُونَ"],[5300,4,"يَتَسَآءَلُونَ"],[3944,1,"بِـَٔابَآئِنَآ"],[4449,1,"بِكِتَٰبِكُمۡ"],[4056,0,"وَمَا"],[5322,0,"إِنۡ"],[4751,4,"وَنَهَرٖ"],[4899,4,"وَنَعِيمٖ"],[5356,1,"تَحَـٰٓضُّونَ"],[6010,1,"يَحُضُّ"],[5635,4,"ٱلدِّينِ"],[5845,4,"ٱلۡفَصۡلِ"],[1,0,"وَٱلۡحَمۡدُ"],[3969,0,"ٱلۡحَمۡدُ"],[968,1,"فَإِنَّكَ"],[1838,1,"إِنَّكَ"],[1065,2,"سَحَّارٍ"],[2968,2,"سَٰحِرٍ"],[2356,0,"هَلۡ"],[5726,0,"وَهَلۡ"],[2933,3,"ٱلۡحَكِيمِ"],[3470,3,"ٱلۡمُبِينِ"],[3036,2,"لُوطٍ"],[3091,2,"نُوحٍ"],[3091,3,"بِٱلنُّذُرِ"],[4878,3,"ٱلۡمُرۡسَلِينَ"],[3812,3,"تَنطِقُونَ"],[3879,3,"تَنَاصَرُونَ"],[3827,0,"لَكُنَّا"],[3956,0,"إِلَّا"],[3835,3,"أَتۡرَابٌ"],[4021,3,"عِينٞ"],[3865,1,"عَلَيۡهِمَا"],[3906,1,"عَلَيۡهِ"],[3868,0,"إِنَّهُمَا"],[3909,0,"إِنَّهُۥ"],[3910,1,"لُوطٗا"],[3920,1,"إِلۡيَاسَ"],[3910,1,"يُونُسَ"],[3926,1,"إِلۡيَاسَ"],[3920,1,"يُونُسَ"],[3926,1,"لُوطٗا"],[3961,0,"وَتَوَلَّ"],[3965,0,"فَتَوَلَّ"],[4654,3,"أَثِيمٍ"],[5282,3,"مُّرِيبٍ"],[5325,3,"سَقَرُ"],[5521,3,"ٱلۡحَآقَّةُ"],[5325,3,"سِجِّينٞ"],[5855,3,"ٱلۡحَآقَّةُ"],[5325,3,"عِلِّيُّونَ"],[5866,3,"ٱلۡحَآقَّةُ"],[5325,3,"ٱلطَّارِقُ"],[5932,3,"ٱلۡحَآقَّةُ"],[5325,3,"ٱلۡعَقَبَةُ"],[6034,3,"ٱلۡحَآقَّةُ"],[5325,3,"ٱلۡقَارِعَةُ"],[6159,3,"ٱلۡحَآقَّةُ"],[5325,3,"هِيَهۡ"],[6166,3,"ٱلۡحَآقَّةُ"],[5325,3,"ٱلۡحُطَمَةُ"],[6183,3,"ٱلۡحَآقَّةُ"],[5521,3,"سِجِّينٞ"],[5855,3,"سَقَرُ"],[5521,3,"عِلِّيُّونَ"],[5866,3,"سَقَرُ"],[5521,3,"ٱلطَّارِقُ"],[5932,3,"سَقَرُ"],[5521,3,"ٱلۡعَقَبَةُ"],[6034,3,"سَقَرُ"],[5521,3,"ٱلۡقَارِعَةُ"],[6159,3,"سَقَرُ"],[5521,3,"هِيَهۡ"],[6166,3,"سَقَرُ"],[5521,3,"ٱلۡحُطَمَةُ"],[6183,3,"سَقَرُ"],[5562,3,"ٱلۡمَسَاقُ"],[5580,3,"ٱلۡمُسۡتَقَرُّ"],[5569,3,"حِسَابَهُم"],[5992,3,"بَيَانَهُۥ"],[5646,3,"مِهَٰدٗا"],[5677,3,"كِفَاتًا"],[5726,3,"ٱلۡجُنُودِ"],[5925,3,"مُوسَىٰٓ"],[5726,3,"ٱلۡغَٰشِيَةِ"],[5967,3,"مُوسَىٰٓ"],[5750,1,"ٱلۡجَنَّةَ"],[5752,1,"ٱلۡجَحِيمَ"],[5855,3,"عِلِّيُّونَ"],[5866,3,"سِجِّينٞ"],[5855,3,"ٱلطَّارِقُ"],[5932,3,"سِجِّينٞ"],[5855,3,"ٱلۡعَقَبَةُ"],[6034,3,"سِجِّينٞ"],[5855,3,"ٱلۡقَارِعَةُ"],[6159,3,"سِجِّينٞ"],[5855,3,"هِيَهۡ"],[6166,3,"سِجِّينٞ"],[5855,3,"ٱلۡحُطَمَةُ"],[6183,3,"سِجِّينٞ"],[5866,3,"ٱلطَّارِقُ"],[5932,3,"عِلِّيُّونَ"],[5866,3,"ٱلۡعَقَبَةُ"],[6034,3,"عِلِّيُّونَ"],[5866,3,"ٱلۡقَارِعَةُ"],[6159,3,"عِلِّيُّونَ"],[5866,3,"هِيَهۡ"],[6166,3,"عِلِّيُّونَ"],[5866,3,"ٱلۡحُطَمَةُ"],[6183,3,"عِلِّيُّونَ"],[5925,3,"ٱلۡغَٰشِيَةِ"],[5967,3,"ٱلۡجُنُودِ"],[5932,3,"ٱلۡعَقَبَةُ"],[6034,3,"ٱلطَّارِقُ"],[5932,3,"ٱلۡقَارِعَةُ"],[6159,3,"ٱلطَّارِقُ"],[5932,3,"هِيَهۡ"],[6166,3,"ٱلطَّارِقُ"],[5932,3,"ٱلۡحُطَمَةُ"],[6183,3,"ٱلطَّارِقُ"],[5961,3,"زَكَّىٰهَا"],[6051,3,"تَزَكَّىٰ"],[6034,3,"ٱلۡقَارِعَةُ"],[6159,3,"ٱلۡعَقَبَةُ"],[6034,3,"هِيَهۡ"],[6166,3,"ٱلۡعَقَبَةُ"],[6034,3,"ٱلۡحُطَمَةُ"],[6183,3,"ٱلۡعَقَبَةُ"],[6094,0,"إِنَّ"],[6095,0,"فَإِنَّ"],[6159,3,"هِيَهۡ"],[6166,3,"ٱلۡقَارِعَةُ"],[6159,3,"ٱلۡحُطَمَةُ"],[6183,3,"ٱلۡقَارِعَةُ"],[6166,3,"ٱلۡحُطَمَةُ"],[6183,3,"هِيَهۡ"],[6225,3,"ٱلنَّاسِ"],[6230,3,"ٱلۡفَلَقِ"]];
+const J=[[1,1],[2,142],[2,253],[3,93],[4,24],[4,148],[5,82],[6,111],[7,88],[8,41],[9,93],[11,6],[12,53],[15,1],[17,1],[18,75],[21,1],[23,1],[25,21],[27,56],[29,46],[33,31],[36,28],[39,32],[41,47],[46,1],[51,31],[58,1],[67,1],[78,1]];
+const JZ=[],BY=[];
+const juzOf=i=>JZ[i];
+const rnd=a=>a[Math.random()*a.length|0];
+const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const words=i=>D.t[i].split(' ').filter(w=>norm(w));
+let KEY,COUNT,SHORT,juz=0,type='sura',right=0,asked=0;
+function prepare(){D.a.forEach(([s,a],i)=>{JZ[i]=J.filter(([x,y])=>s>x||s===x&&a>=y).length;(BY[s]||(BY[s]=[])).push(i)});
+ SHORT=BY.map(l=>l&&l.filter(j=>words(j).length<=30));KEY=D.t.map(norm);COUNT=new Map();KEY.forEach(k=>COUNT.set(k,(COUNT.get(k)||0)+1))}
+// verses that can be asked about: in the chosen juz, not too long, and (unless said otherwise) found once only
+const pool=(f=()=>true)=>D.a.map((_,i)=>i).filter(i=>(!juz||juzOf(i)===juz)&&f(i));
+const once=(i,min=4,max=30)=>{const n=words(i).length;return COUNT.get(KEY[i])===1&&n>=min&&n<=max};
+// three wrong options that differ from the right one and from each other
+function wrong(correct,candidates,key=x=>x){const seen=new Set([key(correct)]),out=[];for(const c of mix(candidates)){const k=key(c);if(!seen.has(k)){seen.add(k);out.push(c);if(out.length===3)break}}return out}
+const sameSurah=i=>SHORT[D.a[i][0]];
+const MAKE={
+ sura(){const i=rnd(pool(once));return{ask:'في أي سورة هذه الآية؟',verse:D.t[i],i,answer:'سورة '+sName(i),others:wrong('سورة '+sName(i),D.s.map(n=>'سورة '+n))}},
+ complete(){const all=D.a.map((_,j)=>j);const i=rnd(pool(x=>once(x,6)));const w=D.t[i].split(' '),cut=Math.ceil(w.length/2),end=w.slice(cut).join(' ');
+  const tail=j=>{const t=D.t[j].split(' ');return t.slice(Math.ceil(t.length/2)).join(' ')};
+  let c=sameSurah(i).filter(j=>words(j).length>=6&&j!==i);if(c.length<8)c=all.filter(j=>words(j).length>=6&&words(j).length<=30&&j!==i);
+  return{ask:'أكمل الآية',verse:w.slice(0,cut).join(' ')+' …',i,quran:true,answer:end,others:wrong(end,c.map(tail),norm)}},
+ next(){const i=rnd(pool(x=>once(x,3)&&D.a[x+1]&&D.a[x+1][0]===D.a[x][0]&&words(x+1).length<=30&&sameSurah(x).length>6));
+  return{ask:'ما الآية التالية؟',verse:D.t[i],i,quran:true,answer:D.t[i+1],others:wrong(D.t[i+1],sameSurah(i).filter(j=>j!==i).map(j=>D.t[j]),norm)}},
+ pick(){let l=DIFF.filter(d=>!juz||juzOf(d[0])===juz);if(!l.length)return null;const[i,k,alt]=rnd(l),w=D.t[i].split(' '),answer=w[k];w[k]='ـــــ';
+  return{ask:'من المتشابهات: ما اللفظ الصحيح في هذا الموضع؟',verse:w.join(' '),i,quran:true,answer,others:[alt],hint:where(i)}},
+ side(){const i=rnd(pool(once)),ans=D.a[i][2]%2?'يمين':'يسار';return{ask:'هذه الآية في الصفحة اليمنى أم اليسرى من المصحف؟',verse:D.t[i],i,answer:ans,others:[ans==='يمين'?'يسار':'يمين'],keep:['يمين','يسار']}},
+ opens(){const first=new Map();D.a.forEach((a,i)=>{if(!first.has(a[2]))first.set(a[2],i)});const all=[...first.values()];
+  const i=rnd(all.filter(x=>(!juz||juzOf(x)===juz)&&words(x).length<=30)),p=D.a[i][2];
+  const near=all.filter(j=>j!==i&&Math.abs(D.a[j][2]-p)<=8&&words(j).length<=30);
+  return{ask:`بأي آية تبدأ الصفحة ${p}؟ (سورة ${sName(i)})`,i,quran:true,answer:D.t[i],others:wrong(D.t[i],near.map(j=>D.t[j]),norm)}},
+ order(){const i=rnd(pool(x=>[0,1,2,3].every(n=>D.a[x+n]&&D.a[x+n][0]===D.a[x][0]&&words(x+n).length<=20)&&new Set([0,1,2,3].map(n=>KEY[x+n])).size===4));
+  return{ask:`رتّب الآيات من سورة ${sName(i)}: اضغط الأولى ثم التي بعدها`,i,order:[0,1,2,3].map(n=>D.t[i+n])}}
+};
+const TITLES=[['know','ماذا تعرف؟'],['sura','في أي سورة؟'],['complete','أكمل الآية'],['next','ما الآية التالية؟'],['pick','اختر الصحيح'],['side','يمين أم يسار؟'],['opens','من يفتتح الصفحة؟'],['order','رتّب الآيات']];
+function score(){return el('small',null,asked?`أجبت ${right} من ${asked} إجابة صحيحة`:'')}
+function ask(s){
+ const q=MAKE[type](),box=el('div','box'),res=el('div'),mark=score();
+ if(!q){s.append(el('div','box','لا توجد أسئلة من هذا النوع في هذا الجزء. اختر جزءاً آخر.'));return}
+ box.append(el('h2',null,q.ask));if(q.verse)box.append(el('div','q',q.verse));if(q.hint)box.append(el('small',null,q.hint));
+ const opts=el('div','opts');s.append(box,opts,res,mark);
+ const end=ok=>{asked++;if(ok){right++;ding()}mark.textContent=score().textContent;
+  res.append(el('h2',ok?'ok':'no',ok?'إجابة صحيحة':'إجابة خاطئة'),el('small',null,where(q.i)+' • صفحة '+D.a[q.i][2]));
+  const see=btn('افتحها في المصحف',()=>openVerse(q.i)),more=btn('السؤال التالي',()=>side(),'go');res.append(el('div','tools'));res.lastChild.append(more,see)};
+ if(q.order){let n=0,clean=true;mix(q.order).forEach(t=>{const b=btn(null,()=>{if(norm(t)===norm(q.order[n])){b.disabled=true;b.classList.add('good');b.prepend(el('b',null,(n+1)+'. '));if(++n===4)end(clean)}else{unlock();clean=false;b.classList.add('bad');setTimeout(()=>b.classList.remove('bad'),600)}},'opt q');b.append(t);opts.append(b)});return}
+ const list=q.keep||mix([q.answer,...q.others]);
+ list.forEach(o=>{const b=btn(o,()=>{unlock();if(opts.dataset.done)return;opts.dataset.done=1;const ok=o===q.answer;
+   [...opts.children].forEach(c=>{if(c.textContent===q.answer)c.classList.add('good')});if(!ok)b.classList.add('bad');end(ok)},q.quran?'opt q':'opt');opts.append(b)})}
+function side(){stopRound();const s=$('#side');s.textContent='';
+ const nav=el('div','types');TITLES.forEach(([k,t])=>{const b=btn(t,()=>{type=k;side()});if(k===type)b.setAttribute('aria-current','true');nav.append(b)});s.append(nav);
+ if(type==='know'){quizPage(s);return}
+ const sel=el('select');sel.setAttribute('aria-label','الجزء');sel.add(new Option('من كل القرآن',0));for(let j=1;j<=30;j++)sel.add(new Option('من الجزء '+j,j));sel.value=juz;sel.onchange=()=>{juz=+sel.value;side()};
+ s.append(sel);ask(s)}
+fetch('/mushaf/data.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{D=d;prepare();side()}).catch(()=>{$('#side').textContent='تعذّر تحميل البيانات. أعد تحميل الصفحة.'});
 </script>
 </body>
 </html>
