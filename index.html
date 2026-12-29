@@ -151,28 +151,34 @@ function hear(r,text){let q=norm(text);for(const[a,b]of letters)q=q.replace(norm
  if(list.length>1&&!oneChoice(list)){r.pending={list,q,mine};const n=list.length;
   return'هذه العبارة وردت في '+(n===2?'موضعين':n<11?n+' مواضع':n+' موضعاً')+'. حدّد: اكتب اسم السورة، أو أكمل الآية.'}
  return settle(list,q,mine)}
+let MINUTES=1;
+const span=m=>m===1?'دقيقة':m===2?'دقيقتين':m+' دقائق',mmss=t=>Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
 function quizPage(s){
- const word=nextWord(),stem=word==='داود'?'داوود':norm(word).replace(/^ال/,''),box=el('div','box'),time=el('div','clock','1:00'),score=el('h2',null,'');
- box.append(el('h2',null,'كم آية تقدر تذكرها ورد فيها لفظ «'+word+'» في دقيقة؟'),
+ const word=nextWord(),stem=word==='داود'?'داوود':norm(word).replace(/^ال/,''),box=el('div','box'),time=el('div','clock',mmss(MINUTES*60)),title=el('h2',null,''),when=el('select'),score=el('h2',null,'');
+ const retitle=()=>title.textContent='كم آية تقدر تذكرها ورد فيها لفظ «'+word+'» في '+span(MINUTES)+'؟';retitle();
+ when.setAttribute('aria-label','الوقت');[1,2,3,5,10].forEach(m=>when.add(new Option('الوقت: '+span(m),m)));when.value=MINUTES;
+ when.onchange=()=>{MINUTES=+when.value;time.textContent=mmss(MINUTES*60);retitle()};
+ box.append(title,
   el('small',null,'اكتب من كل آية ثلاث كلمات متتالية على الأقل (أو الآية كاملة إن كانت أقصر)، فيها الكلمة المطلوبة.'),time,score);
  const start=btn('ابدأ',()=>begin()),done=btn('انتهيت',()=>finish()),say=el('p'),list=el('div'),
   key=el('small','legend');[['ok','أخضر: قلته صحيحاً'],['bad','أحمر: قلته خطأ'],['rest','أزرق: ظهر دون أن تكتبه']].forEach(([c,t],k)=>key.append(k?' • ':'',el('span','w-'+c,t)));
  say.setAttribute('role','status');done.hidden=true;
  const form=el('form'),inp=el('input');form.id='find';inp.id='say';inp.placeholder='اكتب الآية هنا';inp.setAttribute('aria-label','اكتب الآية');form.hidden=true;
  form.append(inp,el('button',null,'أضف'));form.onsubmit=e=>{e.preventDefault();if(round){unlock();say.textContent=hear(round,inp.value);update();inp.value=''}};
+ const extra=btn('زد دقيقة',()=>{if(round&&round.endAt){round.endAt+=60000;time.textContent=mmss(Math.ceil((round.endAt-Date.now())/1000))}});extra.hidden=true;
  const other=btn('سؤال آخر',()=>{stopRound();side()});
- s.append(box,start,form,say,done,other,key,list);
+ s.append(box,when,start,form,say,extra,done,other,key,list);
  const update=()=>{score.textContent='ذكرت: '+round.got.size};
- async function begin(){unlock();start.disabled=true;say.textContent='جارٍ التجهيز…';
+ async function begin(){unlock();start.disabled=true;when.hidden=true;say.textContent='جارٍ التجهيز…';
   const r=round={word,got:new Set(),list,pending:null,re:new RegExp('^[وف]?[بك]?(ال|لل|ل)?'+stem+'ا?$'),over:false,endAt:0};
-  let index;try{index=await load()}catch{say.textContent='تعذّر تحميل ملف البحث. أعد المحاولة.';start.disabled=false;round=null;return}
+  let index;try{index=await load()}catch{say.textContent='تعذّر تحميل ملف البحث. أعد المحاولة.';start.disabled=false;when.hidden=false;round=null;return}
   if(r!==round)return;
   r.note=()=>{if(r.noted||!r.cand)return;r.noted=true;note({q:'آيات ورد فيها لفظ «'+r.word+'»: ذكرت '+r.got.size+' من '+r.cand.length,got:[...r.got]})};
   r.cand=index.map((v,i)=>({i,raw:v.t,w:v.n.split(' ')})).filter(c=>c.w.some(w=>r.re.test(w)));
-  update();say.textContent='اكتب الآيات آية آية، واضغط «أضف».';start.hidden=true;form.hidden=done.hidden=false;inp.focus();clock(r)}
- function clock(r){r.endAt=Date.now()+SECONDS*1000;
-  r.tick=setInterval(()=>{const left=Math.max(0,Math.ceil((r.endAt-Date.now())/1000));time.textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');if(!left)finish()},250)}
- function finish(){const r=round;if(!r)return;if(r.note)r.note();stopRound();done.hidden=form.hidden=true;say.textContent='';
+  update();say.textContent='اكتب الآيات آية آية، واضغط «أضف».';start.hidden=true;form.hidden=done.hidden=extra.hidden=false;inp.focus();clock(r)}
+ function clock(r){r.endAt=Date.now()+MINUTES*60000;
+  r.tick=setInterval(()=>{const left=Math.max(0,Math.ceil((r.endAt-Date.now())/1000));time.textContent=mmss(left);if(!left)finish()},250)}
+ function finish(){const r=round;if(!r)return;if(r.note)r.note();stopRound();done.hidden=form.hidden=extra.hidden=true;say.textContent='';
   box.append(el('h2',null,'انتهت المحاولة'),el('div',null,'ذكرت '+r.got.size+' من '+r.cand.length+' آية ورد فيها اللفظ.'));
   const rest=el('details'),sum=el('summary',null,'الآيات التي لم تذكرها ('+(r.cand.length-r.got.size)+')');
   rest.append(sum,...r.cand.filter(c=>!r.got.has(c.i)).map(c=>{const b=btn(null,()=>openVerse(c.i),'occ');b.append(el('b',null,'• '+where(c.i)),el('span','q',D.t[c.i]));return b}));
@@ -202,6 +208,14 @@ function answered(index,i,title,typed){const row=el('div','occ row-got');row.app
   row.append(spans('q',raw.length===V.length?raw:V,c.verse),said)}
  else row.append(el('div','q',D.t[i]));
  row.append(btn('افتحها في المصحف',()=>openVerse(i,[[i,ORANGE]])));return row}
+// a wrong answer that is nevertheless a verse: say where it is from
+function whereElse(index,n,k,q){const at=D.a.map((_,j)=>j).filter(j=>begins(index,j,q));if(!at.length)return'';
+ const name=j=>'سورة '+sName(j),list=l=>{const u=[...new Set(l.map(name))];return u.slice(0,3).join(' و')+(u.length>3?' وغيرها':'')};
+ const asked=k?'آخر آية':'أول آية',same=at.find(j=>D.a[j][0]===n);
+ if(same!==undefined)return'خطأ. هذه هي الآية رقم '+D.a[same][1]+' في سورة '+D.s[n-1]+'، وليست '+asked+' فيها.';
+ const edge=at.filter(j=>{const l=BY[D.a[j][0]];return j===l[k?l.length-1:0]});
+ if(edge.length)return'خطأ. بل هي '+asked+' في '+list(edge)+'.';
+ return'خطأ. هذه الآية في '+list(at)+'، وليست '+asked+'.'}
 // أول وآخر آية: typed, not chosen
 function endsPage(s){
  const names=BY.map((l,n)=>n).filter(n=>BY[n]&&(!juz||BY[n].some(i=>juzOf(i)===juz))),n=choose(names,n=>n,n=>-n),l=BY[n];use(-n);
@@ -222,8 +236,7 @@ function endsPage(s){
   try{index=index||await load()}catch{say.textContent='تعذّر تحميل ملف البحث. أعد المحاولة.';return}
   const typed=parse(inp.value),i=parts[k][0];if(!typed.q.length)return;
   if(begins(index,i,typed.q)){ding();done(typed);return}
-  buzz();const found=l.find(j=>begins(index,j,typed.q));
-  say.textContent=found!==undefined?'هذه الآية رقم '+D.a[found][1]+' في السورة، وليست '+parts[k][1]+'.':typed.q.length<3?'اكتب ثلاث كلمات على الأقل.':'ليست هذه '+parts[k][1]+'. حاول مرة أخرى.'};
+  buzz();say.textContent=typed.q.length<3?'اكتب ثلاث كلمات على الأقل.':(whereElse(index,n,k,typed.q)||'خطأ. ليست هذه '+parts[k][1]+'.')+' حاول مرة أخرى.'};
  show()}
 // everything answered so far, on one screen
 const LOG=[];
